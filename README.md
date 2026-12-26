@@ -84,7 +84,7 @@ triageiq cache-clear
 
 ## Benchmark (Real Threat-Intel Dataset)
 
-Validated against **50 real known-malicious IOCs** (14 IPs + 36 SHA-256 hashes) sourced from **[abuse.ch](https://abuse.ch/)** (**URLhaus** and **MalwareBazaar**) in [`Real_Testing/real_iocs.csv`](Real_Testing/real_iocs.csv) (full output in [`Real_Testing/benchmark_v2.md`](Real_Testing/benchmark_v2.md)):
+Validated against **50 real known-malicious IOCs** (14 IPs + 36 SHA-256 hashes) sourced from **[abuse.ch](https://abuse.ch/)** (**URLhaus** and **MalwareBazaar**) in [`Real_Testing/real_iocs.csv`](Real_Testing/real_iocs.csv) (full output in [`Real_Testing/benchmark.md`](Real_Testing/benchmark.md)):
 
 | Verdict | Before (Initial Run) | After (Fixed Scoring Logic) |
 |---|---:|---:|
