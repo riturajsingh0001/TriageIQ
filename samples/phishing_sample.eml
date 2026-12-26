@@ -1,0 +1,24 @@
+From: "IT Support" <support@company.com>
+Reply-To: "Urgent Reset" <attacker@evil-reset.example>
+Return-Path: <bounce@mailer.evil-reset.example>
+Subject: Urgent: Password Reset Required
+Date: Sat, 26 Dec 2026 10:00:00 +0000
+Authentication-Results: mx.company.com; spf=fail smtp.mailfrom=evil-reset.example; dkim=fail; dmarc=fail
+Received: from mail.evil-reset.example ([45.33.32.156]) by mx.company.com with ESMTP; Sat, 26 Dec 2026 10:00:00 +0000
+Received: from internal-relay ([10.0.0.5]) by mail.evil-reset.example; Sat, 26 Dec 2026 09:59:58 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="BOUNDARY123"
+
+--BOUNDARY123
+Content-Type: text/plain; charset="utf-8"
+
+Your account password expires today. Verify immediately at:
+hxxps://login-verify[.]example[.]com/auth
+
+--BOUNDARY123
+Content-Type: application/octet-stream; name="invoice.js"
+Content-Disposition: attachment; filename="invoice.js"
+Content-Transfer-Encoding: base64
+
+YWxlcnQoJ3Rlc3QnKTs=
+--BOUNDARY123--

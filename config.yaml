@@ -1,0 +1,28 @@
+# TriageIQ configuration
+
+weights:
+  virustotal: 0.40
+  abuseipdb: 0.30
+  otx: 0.20
+  shodan: 0.10
+
+thresholds:
+  malicious: 70
+  suspicious: 30
+
+cache:
+  enabled: true
+  ttl_hours: 24
+  db_path: ".triageiq_cache.db"
+
+allowlist:
+  ips:
+    - "8.8.8.8"
+    - "8.8.4.4"
+    - "1.1.1.1"
+    - "1.0.0.1"
+    - "9.9.9.9"
+  domains:
+    - "google.com"
+    - "microsoft.com"
+    - "cloudflare.com"

@@ -1,0 +1,5 @@
+timestamp,src_ip,dst_ip,alert_name
+2026-12-26T10:00:00Z,10.0.0.15,8.8.8.8,Outbound DNS Query
+2026-12-26T10:02:11Z,10.0.0.22,192.168.1.50,Internal SMB Scan
+2026-12-26T10:05:30Z,10.0.0.15,8[.]8[.]8[.]8,Repeated DNS Query
+2026-12-26T10:08:45Z,10.0.0.30,45.33.32.156,Suspicious Outbound SSH

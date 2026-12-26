@@ -1,0 +1,6 @@
+[
+  {"ioc": "45.33.32.156", "alert": "Brute-force SSH source IP"},
+  {"ioc": "hxxps://login-verify[.]example[.]com/auth", "alert": "Phishing URL"},
+  {"ioc": "44d88612fea8a8f36de82e1278abb02f", "alert": "Suspicious attachment hash"},
+  {"ioc": "8.8.8.8", "alert": "Allowlisted DNS resolver"}
+]
