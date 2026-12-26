@@ -96,6 +96,8 @@ Validated against **50 real known-malicious IOCs** (14 IPs + 36 SHA-256 hashes) 
 
 Fixing no-data exclusion (`has_data`), adding the VirusTotal strong-signal override, and separating `UNKNOWN` from `BENIGN` moved high-detection hashes out of `67/100 SUSPICIOUS` into `MALICIOUS` and ensured unindexed hashes (`Not found` / `0/0` engines) are flagged as `UNKNOWN` for manual review instead of `BENIGN`.
 
+![TriageIQ Benchmark Report](docs/benchmark_report.png)
+
 ## Limitations
 - **AbuseIPDB scope:** AbuseIPDB tracks abuse/scanning/brute-force reports rather than malware hosting, so IPs that only serve malware payloads may score low.
 - **Fresh samples:** Very recent malware samples may have low VirusTotal engine detections until signatures propagate.
