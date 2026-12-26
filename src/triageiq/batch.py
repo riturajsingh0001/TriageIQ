@@ -4,7 +4,7 @@ import asyncio
 import csv
 import json
 from pathlib import Path
-from typing import Sequence
+from typing import Callable, Sequence
 
 import httpx
 
@@ -209,17 +209,21 @@ async def enrich_batch(
     cache: ProviderCache | None = None,
     rate_limiter: AsyncRateLimiter | None = None,
     concurrency: int = 5,
+    on_progress: Callable[[int, int, str], None] | None = None,
 ) -> list[Verdict]:
     """Enrich a deduplicated sequence of IOCs with bounded concurrency."""
     cfg = config or load_config()
     limiter = rate_limiter or AsyncRateLimiter()
     semaphore = asyncio.Semaphore(max(1, concurrency))
     active_providers = list(providers) if providers is not None else default_providers()
+    total = len(iocs)
+    completed = 0
 
     async with httpx.AsyncClient() as client:
         async def _worker(ioc_val: str) -> Verdict:
+            nonlocal completed
             async with semaphore:
-                return await enrich_single(
+                verdict = await enrich_single(
                     ioc_val,
                     providers=active_providers,
                     config=cfg,
@@ -227,5 +231,9 @@ async def enrich_batch(
                     rate_limiter=limiter,
                     client=client,
                 )
+            completed += 1
+            if on_progress is not None:
+                on_progress(completed, total, ioc_val)
+            return verdict
 
         return list(await asyncio.gather(*(_worker(val) for val in iocs)))

@@ -38,6 +38,10 @@ class OTXProvider(BaseProvider):
     def __init__(self, api_key: str | None = None) -> None:
         self.api_key = api_key if api_key is not None else os.getenv("OTX_API_KEY", "").strip()
 
+    def is_configured(self) -> bool:
+        """Return True when OTX_API_KEY is set."""
+        return bool(self.api_key)
+
     def _endpoint_for(self, ioc: IOC) -> str:
         if ioc.ioc_type == IOCType.IPV4:
             return f"{self.base_url}/IPv4/{ioc.value}/general"
@@ -76,8 +80,9 @@ class OTXProvider(BaseProvider):
             return ProviderResult(
                 provider=self.name,
                 ok=True,
+                has_data=False,
                 normalized_score=0,
-                summary="0 threat pulses",
+                summary="0 threat pulses (no data)",
                 details={"pulse_count": 0},
             )
         if response.status_code in (401, 403):
@@ -96,14 +101,18 @@ class OTXProvider(BaseProvider):
         pulse_count = int(pulse_info.get("count", 0))
         pulses = [p.get("name") for p in pulse_info.get("pulses", [])[:3] if p.get("name")]
 
+        has_data = pulse_count > 0
         score = _otx_score(pulse_count)
         summary = f"{pulse_count} threat pulse{'s' if pulse_count != 1 else ''}"
-        if pulses:
+        if not has_data:
+            summary += " (no data)"
+        elif pulses:
             summary += f" ({', '.join(pulses)})"
 
         return ProviderResult(
             provider=self.name,
             ok=True,
+            has_data=has_data,
             normalized_score=score,
             summary=summary,
             details={

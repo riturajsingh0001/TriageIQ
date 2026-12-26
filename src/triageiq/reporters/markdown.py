@@ -10,6 +10,12 @@ _RECOMMENDATIONS = {
     "SUSPICIOUS": "Monitor closely and correlate with SIEM logs (DNS, proxy, authentication). Escalate if additional malicious indicators appear.",
     "BENIGN": "No immediate action required. Document triage findings and close alert if no anomalous host behavior is observed.",
     "INTERNAL": "Internal/non-routable IP address. Verify asset ownership and investigate local lateral movement if unexpected.",
+    "UNKNOWN": (
+        "No provider had data on this IOC (absence of evidence is not evidence of safety). "
+        "(1) Submit the file or IOC to a sandbox or perform manual analysis, "
+        "(2) re-check after 24-48 hours since new IOCs often lack reputation data yet, and "
+        "(3) investigate the source of the alert manually before closing."
+    ),
     "UNAVAILABLE": "Automated enrichment unavailable. Perform manual verification via OSINT portals before closing.",
 }
 
@@ -34,8 +40,12 @@ def render_markdown_ticket(verdict: Verdict, *, defang_output: bool = True) -> s
 
     for res in verdict.results:
         if res.ok:
-            status = "OK (cached)" if res.cached else "OK"
-            score = str(res.normalized_score)
+            if not res.has_data:
+                status = "NO DATA (cached)" if res.cached else "NO DATA"
+                score = "-"
+            else:
+                status = "OK (cached)" if res.cached else "OK"
+                score = str(res.normalized_score)
             details = res.summary
         elif res.error and "not configured" in res.error:
             status = "SKIPPED"
@@ -76,6 +86,7 @@ def render_batch_markdown(verdicts: list[Verdict], *, defang_output: bool = True
         f"- **MALICIOUS:** {counts.get('MALICIOUS', 0)}",
         f"- **SUSPICIOUS:** {counts.get('SUSPICIOUS', 0)}",
         f"- **BENIGN:** {counts.get('BENIGN', 0)}",
+        f"- **UNKNOWN:** {counts.get('UNKNOWN', 0)}",
         f"- **INTERNAL:** {counts.get('INTERNAL', 0)}",
         f"- **UNAVAILABLE:** {counts.get('UNAVAILABLE', 0)}",
         "",
@@ -87,14 +98,17 @@ def render_batch_markdown(verdicts: list[Verdict], *, defang_output: bool = True
 
     for v in ordered:
         display_ioc = defang(v.ioc.value) if defang_output else v.ioc.value
-        ok_summaries = [f"{r.provider}: {r.summary}" for r in v.results if r.ok and r.summary]
-        reasoning = "; ".join(ok_summaries[:2]) if ok_summaries else "No provider data"
+        if v.label == "UNKNOWN":
+            reasoning = "No provider had data on this IOC. Absence of evidence is not evidence of safety."
+        else:
+            ok_summaries = [f"{r.provider}: {r.summary}" for r in v.results if r.ok and r.summary]
+            reasoning = "; ".join(ok_summaries[:2]) if ok_summaries else "No provider data"
         lines.append(
             f"| `{display_ioc}` | {v.ioc.ioc_type.value.upper()} | **{v.label}** | "
             f"{v.score}/100 | {v.confidence} | {reasoning} |"
         )
 
-    flagged = [v for v in ordered if v.label in {"MALICIOUS", "SUSPICIOUS"}]
+    flagged = [v for v in ordered if v.label in {"MALICIOUS", "SUSPICIOUS", "UNKNOWN"}]
     if flagged:
         lines.extend(["", "---", "", "# Flagged IOC Tickets", ""])
         for v in flagged:

@@ -12,6 +12,7 @@ _VERDICT_STYLES = {
     "SUSPICIOUS": "bold yellow",
     "BENIGN": "bold green",
     "INTERNAL": "bold cyan",
+    "UNKNOWN": "bold grey62",
     "UNAVAILABLE": "bold magenta",
 }
 
@@ -31,6 +32,13 @@ def render_verdict(verdict: Verdict, *, defang_output: bool = True, console: Con
         f"[bold]Score:[/bold] {verdict.score}/100  "
         f"[bold]Confidence:[/bold] {verdict.confidence}"
     )
+    if verdict.label == "UNKNOWN":
+        header += (
+            "\n[dim]Note: No provider had data on this IOC. Absence of evidence is not evidence of safety.[/dim]"
+            "\n[bold]Recommended Next Step:[/bold] (1) Submit the file/IOC to a sandbox or manual analysis, "
+            "(2) re-check after 24-48 hours since new IOCs often have no reputation data yet, and "
+            "(3) investigate the source of the alert manually."
+        )
     if verdict.mitre_techniques:
         tags = ", ".join(f"{t['id']} ({t['name']})" for t in verdict.mitre_techniques)
         header += f"\n[bold]MITRE ATT&CK:[/bold] {tags}"
@@ -47,7 +55,10 @@ def render_verdict(verdict: Verdict, *, defang_output: bool = True, console: Con
 
     for res in verdict.results:
         if res.ok:
-            if res.provider in _INFO_PROVIDERS:
+            if not res.has_data:
+                status = "[grey62]NO DATA[/grey62]"
+                score_str = "-"
+            elif res.provider in _INFO_PROVIDERS:
                 status = "[cyan]INFO[/cyan]"
                 score_str = "-"
             else:

@@ -117,8 +117,8 @@ def score_results(
             ],
         )
 
-    scoring_results = [r for r in results if r.ok and cfg.weights.get(r.provider, 0.0) > 0]
-    if not scoring_results:
+    weighted_ok = [r for r in results if r.ok and cfg.weights.get(r.provider, 0.0) > 0]
+    if not weighted_ok:
         return Verdict(
             ioc=ioc,
             score=0,
@@ -127,9 +127,38 @@ def score_results(
             results=results,
         )
 
+    for res in weighted_ok:
+        if not res.has_data and "excluded from score" not in res.summary:
+            res.summary = (
+                f"{res.summary} (excluded from score)"
+                if res.summary
+                else "no data (excluded from score)"
+            )
+
+    scoring_results = [r for r in weighted_ok if r.has_data]
+    if not scoring_results:
+        return Verdict(
+            ioc=ioc,
+            score=0,
+            label="UNKNOWN",
+            confidence="NONE",
+            results=results,
+        )
+
     weighted_sum = sum(r.normalized_score * cfg.weights[r.provider] for r in scoring_results)
     weight_sum = sum(cfg.weights[r.provider] for r in scoring_results)
     final_score = round(weighted_sum / weight_sum) if weight_sum > 0 else 0
+
+    # Strong-signal override: high VirusTotal detection count or ratio guarantees MALICIOUS (>= 85).
+    for res in scoring_results:
+        if res.provider == "virustotal":
+            vt_mal = int(res.details.get("malicious", 0))
+            vt_total = int(res.details.get("total_engines", 0))
+            vt_ratio = (vt_mal / vt_total) if vt_total > 0 else 0.0
+            if vt_mal >= 15 or vt_ratio >= 0.40:
+                final_score = max(final_score, 85)
+            break
+
     confidence = _confidence_level(len(scoring_results), weight_sum)
 
     malicious_min = cfg.thresholds.get("malicious", 70)

@@ -7,6 +7,7 @@ from pathlib import Path
 import typer
 from dotenv import load_dotenv
 from rich.console import Console
+from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, MofNCompleteColumn
 
 from triageiq import __version__
 from triageiq.batch import (
@@ -109,7 +110,24 @@ def batch(
 
     config = load_config()
     cache = _get_cache(no_cache, config.cache_db_path, config.cache_enabled)
-    verdicts = asyncio.run(enrich_batch(iocs, config=config, cache=cache))
+
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("[bold blue]Enriching IOCs[/bold blue]"),
+        BarColumn(),
+        MofNCompleteColumn(),
+        TextColumn("{task.description}"),
+        console=err_console,
+        transient=True,
+    ) as progress:
+        task_id = progress.add_task("", total=len(iocs))
+
+        def _on_progress(done: int, total: int, ioc_val: str) -> None:
+            progress.update(task_id, completed=done, description=f"[dim]{ioc_val[:24]}[/dim]")
+
+        verdicts = asyncio.run(
+            enrich_batch(iocs, config=config, cache=cache, on_progress=_on_progress)
+        )
 
     chosen_fmt = fmt.lower()
     if output and output.suffix.lower() == ".json":

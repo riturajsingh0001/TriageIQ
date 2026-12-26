@@ -35,7 +35,7 @@ async def test_virustotal_tiered_scoring() -> None:
     assert "5/90 engines malicious" in result.summary
 
 
-async def test_virustotal_not_found_is_zero() -> None:
+async def test_virustotal_not_found_is_no_data() -> None:
     def handler(_: httpx.Request) -> httpx.Response:
         return httpx.Response(404, json={"error": {"code": "NotFoundError"}})
 
@@ -45,6 +45,63 @@ async def test_virustotal_not_found_is_zero() -> None:
         result = await provider.lookup(ioc, client)
 
     assert result.ok is True
+    assert result.has_data is False
+    assert result.normalized_score == 0
+
+
+async def test_virustotal_zero_engines_is_no_data() -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "data": {
+                    "attributes": {
+                        "last_analysis_stats": {
+                            "malicious": 0,
+                            "suspicious": 0,
+                            "harmless": 0,
+                            "undetected": 0,
+                        }
+                    }
+                }
+            },
+        )
+
+    provider = VirusTotalProvider(api_key="vt-key")
+    ioc = detect_ioc("44d88612fea8a8f36de82e1278abb02f")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        result = await provider.lookup(ioc, client)
+
+    assert result.ok is True
+    assert result.has_data is False
+    assert result.normalized_score == 0
+
+
+async def test_virustotal_clean_analysis_has_data() -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "data": {
+                    "attributes": {
+                        "last_analysis_stats": {
+                            "malicious": 0,
+                            "suspicious": 0,
+                            "harmless": 50,
+                            "undetected": 13,
+                        }
+                    }
+                }
+            },
+        )
+
+    provider = VirusTotalProvider(api_key="vt-key")
+    ioc = detect_ioc("44d88612fea8a8f36de82e1278abb02f")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        result = await provider.lookup(ioc, client)
+
+    assert result.ok is True
+    assert result.has_data is True
     assert result.normalized_score == 0
 
 

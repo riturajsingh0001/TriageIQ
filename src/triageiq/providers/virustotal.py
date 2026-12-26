@@ -42,6 +42,10 @@ class VirusTotalProvider(BaseProvider):
     def __init__(self, api_key: str | None = None) -> None:
         self.api_key = api_key if api_key is not None else os.getenv("VIRUSTOTAL_API_KEY", "").strip()
 
+    def is_configured(self) -> bool:
+        """Return True when VIRUSTOTAL_API_KEY is set."""
+        return bool(self.api_key)
+
     def _endpoint_for(self, ioc: IOC) -> str:
         if ioc.ioc_type.is_ip:
             return f"{self.base_url}/ip_addresses/{ioc.value}"
@@ -79,8 +83,9 @@ class VirusTotalProvider(BaseProvider):
             return ProviderResult(
                 provider=self.name,
                 ok=True,
+                has_data=False,
                 normalized_score=0,
-                summary="Not found in VirusTotal (0 detections)",
+                summary="Not found in VirusTotal (no data)",
                 details={"malicious": 0, "suspicious": 0, "total_engines": 0},
             )
         if response.status_code == 401:
@@ -102,6 +107,23 @@ class VirusTotalProvider(BaseProvider):
         undetected = int(stats.get("undetected", 0))
         total = malicious + suspicious + harmless + undetected
 
+        if total == 0:
+            return ProviderResult(
+                provider=self.name,
+                ok=True,
+                has_data=False,
+                normalized_score=0,
+                summary="0/0 engines (no analysis data)",
+                details={
+                    "malicious": 0,
+                    "suspicious": 0,
+                    "harmless": 0,
+                    "undetected": 0,
+                    "total_engines": 0,
+                    "reputation": attrs.get("reputation"),
+                },
+            )
+
         score = _vt_score(malicious, suspicious)
         summary = f"{malicious}/{total} engines malicious"
         if suspicious:
@@ -110,6 +132,7 @@ class VirusTotalProvider(BaseProvider):
         return ProviderResult(
             provider=self.name,
             ok=True,
+            has_data=True,
             normalized_score=score,
             summary=summary,
             details={

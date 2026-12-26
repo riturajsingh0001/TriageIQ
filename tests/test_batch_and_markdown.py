@@ -103,3 +103,34 @@ async def test_enrich_batch_and_markdown_report(tmp_path: Path) -> None:
     ]))
     assert "## TriageIQ Alert Note: `45[.]33[.]32[.]156`" in ticket
     assert "Escalate to Tier-2" in ticket
+
+    unknown_verdict = score_results(
+        detect_ioc("8839684bba2430c8161b50f18f99e3bb11c8a08ea6095ff79a7023be09550447"),
+        [ProviderResult(provider="virustotal", ok=True, has_data=False, summary="Not found in VirusTotal (no data)")],
+    )
+    unknown_md = render_batch_markdown([unknown_verdict], defang_output=True)
+    assert "- **UNKNOWN:** 1" in unknown_md
+    assert "Absence of evidence is not evidence of safety." in unknown_md
+    assert "# Flagged IOC Tickets" in unknown_md
+    assert "### Recommended Next Step" in unknown_md
+    assert "sandbox" in unknown_md
+    assert "24-48 hours" in unknown_md
+    assert "investigate the source of the alert manually" in unknown_md
+
+    unknown_ticket = render_markdown_ticket(unknown_verdict, defang_output=True)
+    assert "### Recommended Next Step" in unknown_ticket
+    assert "sandbox" in unknown_ticket
+    assert "24-48 hours" in unknown_ticket
+    assert "investigate the source of the alert manually" in unknown_ticket
+
+    from io import StringIO
+    from rich.console import Console
+    from triageiq.reporters.terminal import render_verdict
+
+    buf = StringIO()
+    render_verdict(unknown_verdict, console=Console(file=buf, force_terminal=False, width=120))
+    term_out = buf.getvalue()
+    assert "Recommended Next Step:" in term_out
+    assert "sandbox" in term_out
+    assert "24-48 hours" in term_out
+    assert "investigate the source of the alert manually" in term_out

@@ -58,6 +58,7 @@ class ProviderResult:
     details: dict[str, Any] = field(default_factory=dict)
     error: str | None = None
     cached: bool = False
+    has_data: bool = True
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize to a JSON-friendly dictionary."""

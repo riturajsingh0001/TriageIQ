@@ -56,6 +56,7 @@ class ProviderCache:
             details=data.get("details", {}),
             error=data.get("error"),
             cached=True,
+            has_data=bool(data.get("has_data", True)),
         )
 
     def set(self, ioc_value: str, provider: str, result: ProviderResult) -> None:

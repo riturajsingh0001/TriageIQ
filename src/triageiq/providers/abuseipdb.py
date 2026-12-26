@@ -19,6 +19,10 @@ class AbuseIPDBProvider(BaseProvider):
         self.api_key = api_key if api_key is not None else os.getenv("ABUSEIPDB_API_KEY", "").strip()
         self.max_age_days = max_age_days
 
+    def is_configured(self) -> bool:
+        """Return True when ABUSEIPDB_API_KEY is set."""
+        return bool(self.api_key)
+
     async def lookup(self, ioc: IOC, client: httpx.AsyncClient) -> ProviderResult:
         """Query AbuseIPDB for IP reputation and report counts."""
         if not self.supports(ioc):

@@ -17,6 +17,10 @@ class BaseProvider(ABC):
         """Return True if this provider can enrich the given IOC type."""
         return ioc.ioc_type in self.supported_types
 
+    def is_configured(self) -> bool:
+        """Return True if required credentials/config are present."""
+        return True
+
     @abstractmethod
     async def lookup(self, ioc: IOC, client: httpx.AsyncClient) -> ProviderResult:
         """Query the provider for the given IOC and return a normalized result."""

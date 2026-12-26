@@ -66,6 +66,9 @@ async def lookup_with_policy(
     backoff_base: float = 1.0,
 ) -> ProviderResult:
     """Execute provider.lookup with cache check, rate limiting, and exponential backoff."""
+    if not provider.is_configured():
+        return await provider.lookup(ioc, client)
+
     if cache is not None:
         cached = cache.get(ioc.value, provider.name, ttl_seconds=cache_ttl_seconds)
         if cached is not None:

@@ -27,6 +27,10 @@ class ShodanProvider(BaseProvider):
     def __init__(self, api_key: str | None = None) -> None:
         self.api_key = api_key if api_key is not None else os.getenv("SHODAN_API_KEY", "").strip()
 
+    def is_configured(self) -> bool:
+        """Return True when SHODAN_API_KEY is set."""
+        return bool(self.api_key)
+
     async def lookup(self, ioc: IOC, client: httpx.AsyncClient) -> ProviderResult:
         """Query Shodan host endpoint for open ports and vulnerabilities."""
         if not self.supports(ioc):
@@ -57,8 +61,9 @@ class ShodanProvider(BaseProvider):
             return ProviderResult(
                 provider=self.name,
                 ok=True,
+                has_data=False,
                 normalized_score=0,
-                summary="No open ports indexed in Shodan",
+                summary="No open ports indexed in Shodan (no data)",
                 details={"ports": [], "vulns": []},
             )
         if response.status_code in (401, 403):
